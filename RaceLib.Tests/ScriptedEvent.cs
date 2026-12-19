@@ -13,6 +13,9 @@ using Xunit;
 
 namespace RaceLib.Tests
 {
+    /// <summary>What a pilot did in a race: valid laps after the holeshot, total time and time of the holeshot.</summary>
+    public record Flight(string Pilot, int Laps, double Seconds, double Holeshot = 2);
+
     /// <summary>
     /// A real event in a temporary folder, with a finished time trial round, to run Lua formats
     /// through the same path as the application.
@@ -120,16 +123,22 @@ namespace RaceLib.Tests
                 FlyRace(race, finishingOrder);
         }
 
+        /// <summary>Flies a race, the pilots finishing in the order given. The others do not start.</summary>
         public void FlyRace(Race race, params string[] finishingOrder)
+        {
+            FlyRace(race, finishingOrder.Select((name, rank) => new Flight(name, Laps, 60 + rank * 3)).ToArray());
+        }
+
+        public void FlyRace(Race race, params Flight[] flights)
         {
             race.Start = clock;
             race.TargetLaps = Laps;
 
             foreach (Pilot pilot in race.Pilots)
             {
-                int rank = Array.IndexOf(finishingOrder, pilot.Name);
-                if (rank >= 0)
-                    EventManager.RaceManager.AddLapsToRace(race, pilot, Enumerable.Range(0, Laps + 1).Select(lap => clock.AddSeconds(2 + lap * (20 + rank))));
+                Flight flight = flights.FirstOrDefault(f => f.Pilot == pilot.Name);
+                if (flight != null)
+                    EventManager.RaceManager.AddLapsToRace(race, pilot, GetDetections(flight));
             }
 
             clock = clock.AddMinutes(5);
@@ -145,6 +154,16 @@ namespace RaceLib.Tests
         {
             Pilot[] pilots = EventManager.RaceManager.Races.Where(r => r.Round?.Stage == Stage).SelectMany(r => r.Pilots).Distinct().ToArray();
             return ((LuaRoundFormat)EventManager.RoundManager.GetRoundFormat(Stage)).GetStandings(pilots);
+        }
+
+        // The holeshot, then evenly spaced laps up to the total time.
+        private IEnumerable<DateTime> GetDetections(Flight flight)
+        {
+            if (flight.Laps == 0)
+                return new[] { clock.AddSeconds(flight.Seconds) };
+
+            double lap = (flight.Seconds - flight.Holeshot) / flight.Laps;
+            return Enumerable.Range(0, flight.Laps + 1).Select(i => clock.AddSeconds(flight.Holeshot + i * lap));
         }
 
         private static int Number(string pilotName)

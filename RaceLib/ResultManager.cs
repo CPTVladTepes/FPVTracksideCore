@@ -557,7 +557,7 @@ namespace RaceLib
                     }
                     else
                     {
-                        r.Time = lastDetection.Time - race.GetRaceStartTime(pilot);
+                        r.Time = lastDetection.Time - race.GetHandicappedStart(pilot);
                     }
                     r.LapsFinished = lastDetection.LapNumber;
                 }
