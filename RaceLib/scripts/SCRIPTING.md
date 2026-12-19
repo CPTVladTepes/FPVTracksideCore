@@ -547,3 +547,19 @@ If pilots tie for the last seats in the race off itself, the script waits until 
 The standings show the points and the heat time of each match. The time runs from the start of the race, and starts with the number of laps for pilots who did not finish: `2L 45.50`. Pilots who miss the match final get their points once every heat is finished, `-` means not known yet. Finalists waiting for their final are ranked on the fewest points they can get from it. The first pilot to two wins takes the grand final. The others are ranked on `Final`, the sum of their places in its races: the lowest is best, and the latest race breaks ties.
 
 See `pro_spec.lua` for the full implementation.
+
+---
+
+### Ladder
+
+Groups by level for as many rounds as you want. Race 1 is the strongest group, seeded from qualifying. After each round, the last pilot of a group swaps with the first of the group below. Add it from the qualifying results card.
+
+If several pilots of a group do not start, the worst ranked before the round goes down. Qualifying decides in the first round.
+
+The next round fills up as groups finish. Remove the round that has been prepared to end the stage: the standings are valid after any round.
+
+A pilot scores their place in the round: the number of pilots in the groups above, plus their position in the race. The lowest total wins, then the best round, then the latest round. Only rounds that everyone has finished count in the total.
+
+To add a final, remove the prepared round, then add **Chase the Ace** from the standings card of the ladder. It takes as many pilots as there are channels. Set `SEATS` at the top of `chase_the_ace.lua` to take fewer.
+
+See `ladder.lua` for the full implementation.
