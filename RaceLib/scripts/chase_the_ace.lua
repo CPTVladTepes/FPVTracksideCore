@@ -2,6 +2,9 @@ name = "Chase the Ace"
 description = "One race of pilots. First to win twice takes the title."
 author = "uewepuep"
 
+-- Number of pilots in the race, for instance 4. nil fills every channel.
+SEATS = nil
+
 function generate(round, pilots, channels, options)
     if not is_first_round() then
         for _, p in ipairs(pilots) do
@@ -15,7 +18,7 @@ function generate(round, pilots, channels, options)
     end
 
     local ids = {}
-    for i = 1, math.min(#pilots, options.max_pilots_per_race) do
+    for i = 1, math.min(#pilots, options.max_pilots_per_race, SEATS or #pilots) do
         table.insert(ids, pilots[i].id)
     end
     return { minimise_channel_change(ids) }
