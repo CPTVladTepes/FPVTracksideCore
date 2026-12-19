@@ -215,6 +215,7 @@ namespace RaceLib.Format
             }
 
             ApplyRoundTable(roundTable, newRound);
+            db.Update(newRound);
 
             return BuildRaces(db, preExisting, newRound, plan, result.Table, pilotLookup);
         }

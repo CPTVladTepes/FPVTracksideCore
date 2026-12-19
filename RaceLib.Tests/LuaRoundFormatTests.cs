@@ -56,6 +56,25 @@ namespace RaceLib.Tests
             }
         }
 
+        [Fact]
+        public void TheRoundKeepsItsNameWhenTheEventIsReopened()
+        {
+            using (ScriptedEvent ev = new ScriptedEvent(4, 4))
+            {
+                ev.AddScript(ScriptName, @"
+                    function generate(round, pilots, channels, options)
+                        round.name = 'Semi Final ' .. round.stage_index
+                        round.event_type = 'Race'
+                        return { { pilots[1].id, pilots[2].id } }
+                    end");
+                ev.StartStage(ScriptName);
+                ev.FlyRound(1, "P1", "P2");
+                ev.Reopen();
+
+                Assert.Equal(new[] { "Semi Final 1", "Semi Final 2" }, ev.Rounds.Select(r => r.Name));
+            }
+        }
+
         private static void FlyTwoRounds(ScriptedEvent ev)
         {
             ev.AddScript(ScriptName, Script);
