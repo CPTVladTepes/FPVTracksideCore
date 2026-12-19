@@ -1,4 +1,4 @@
-name = "Pro Spec"
+name = "Triple Elimination (Pro Spec)"
 description = "Three matches scored on points, then a Chase the Ace grand final. 6 to 16 pilots, seeded from qualifying."
 author = "CPTVladTepes"
 
@@ -205,19 +205,28 @@ local function seats_after_race_off()
     return seated
 end
 
--- Results of a pilot in the grand final: wins, points and position in the latest race. nil if not flown.
+-- Results of a pilot in the grand final: wins, sum of their places and place in the latest race. nil if not flown.
 local function grand_final_score(id, first_round)
     local score = nil
     for stage_index = first_round, get_round_info().stage_index do
         local r = result_in(id, stage_index)
         if r then
-            score = score or { wins = 0, points = 0 }
+            score = score or { wins = 0, places = 0 }
             if r.position == 1 then score.wins = score.wins + 1 end
-            score.points = score.points + r.points
+            score.places = score.places + r.position
             score.last = r.position
         end
     end
     return score
+end
+
+-- The first pilot to two wins takes the title. The others are ranked on the lowest sum of places, then on the
+-- latest race (rule 7.9.2).
+local function is_better_final(a, b)
+    local won_a, won_b = a.wins >= WINS_NEEDED, b.wins >= WINS_NEEDED
+    if won_a ~= won_b then return won_a end
+    if a.places ~= b.places then return a.places < b.places end
+    return a.last < b.last
 end
 
 function generate(round, pilots, channels, options)
@@ -328,11 +337,7 @@ function standings(pilots, options)
     end)
 
     scored = stable_sort(scored, function(a, b)
-        if a.final and b.final then
-            if a.final.wins ~= b.final.wins then return a.final.wins > b.final.wins end
-            if a.final.points ~= b.final.points then return a.final.points > b.final.points end
-            return a.final.last < b.final.last
-        end
+        if a.final and b.final then return is_better_final(a.final, b.final) end
         if a.final or b.final then return a.final ~= nil end
         return a.at_least > b.at_least
     end)
@@ -347,9 +352,10 @@ function standings(pilots, options)
         local values = columns[s.id]
         table.insert(values, tostring(s.total))
         table.insert(values, s.final and tostring(s.final.wins) or "")
+        table.insert(values, s.final and tostring(s.final.places) or "")
         table.insert(values, ordinal(rank))
         table.insert(rows, { pilot_id = s.id, name = s.name, values = values })
     end
 
-    return { headings = { "Match 1", "P1", "Match 2", "P2", "Match 3", "P3", "Total", "Wins", "Rank" }, rows = rows }
+    return { headings = { "Match 1", "P1", "Match 2", "P2", "Match 3", "P3", "Total", "Wins", "Final", "Rank" }, rows = rows }
 end

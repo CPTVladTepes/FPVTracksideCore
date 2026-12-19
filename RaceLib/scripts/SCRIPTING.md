@@ -529,7 +529,7 @@ See `double_elimination.lua` for the full implementation.
 
 ---
 
-### Pro Spec
+### Triple Elimination (Pro Spec)
 
 MultiGP Pro Spec for 6 to 16 pilots: three matches scored on points, then a Chase the Ace grand final. Add it from the qualifying results card.
 
@@ -544,6 +544,6 @@ The number of heats follows the number of channels in the event, with at least t
 
 If pilots tie for the last seats in the race off itself, the script waits until it is flown again.
 
-The standings show the points and the heat time of each match. The time runs from the start of the race, and starts with the number of laps for pilots who did not finish: `2L 45.50`. Pilots who miss the match final get their points once every heat is finished, `-` means not known yet. Finalists waiting for their final are ranked on the fewest points they can get from it.
+The standings show the points and the heat time of each match. The time runs from the start of the race, and starts with the number of laps for pilots who did not finish: `2L 45.50`. Pilots who miss the match final get their points once every heat is finished, `-` means not known yet. Finalists waiting for their final are ranked on the fewest points they can get from it. The first pilot to two wins takes the grand final. The others are ranked on `Final`, the sum of their places in its races: the lowest is best, and the latest race breaks ties.
 
 See `pro_spec.lua` for the full implementation.

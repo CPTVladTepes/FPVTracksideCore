@@ -95,7 +95,25 @@ namespace RaceLib.Tests
                 ev.FlyRound(9, "P1", "P4", "P8", "P6");
 
                 Assert.Empty(ev.Races(10));
-                Assert.Equal("P1", ev.GetStandings().Rows[0].Name);
+                Assert.Equal(new[] { "P1 6", "P4 5", "P6 9", "P8 10" }, FinalRanking(ev));
+            }
+        }
+
+        [Fact]
+        public void PilotsBehindTheWinnerAreRankedOnTheirPlaces()
+        {
+            using (ScriptedEvent ev = Start(8, 4))
+            {
+                for (int round = 1; round <= 6; round++)
+                    ev.FlyRound(round, Names(8));
+
+                ev.FlyRound(7, "P1", "P3", "P2", "P4");
+                ev.FlyRound(8, "P4", "P2", "P1", "P3");
+                ev.FlyRound(9, "P4", "P3", "P2", "P1");
+                Assert.Empty(ev.Races(10));
+
+                // P1 won a race, but the last race decides between three pilots with the same places.
+                Assert.Equal(new[] { "P4 6", "P3 8", "P2 8", "P1 8" }, FinalRanking(ev));
             }
         }
 
@@ -113,12 +131,15 @@ namespace RaceLib.Tests
                 Assert.Equal(new[] { "P1", "P3", "P4", "P5" }, Assert.Single(ev.Races(8)));
 
                 // P3 won the race off: two more wins are needed.
+                Assert.All(FinalPoints(ev), p => Assert.Equal("", p));
                 ev.FlyRound(8, "P3", "P1", "P4", "P5");
+                Assert.Equal(new[] { "1", "2", "3", "4", "" }, FinalPoints(ev).Take(5));
                 Assert.Equal(new[] { "P1", "P3", "P4", "P5" }, Assert.Single(ev.Races(9)));
                 ev.FlyRound(9, "P3", "P1", "P4", "P5");
                 Assert.Empty(ev.Races(10));
 
                 Assert.Equal(new[] { "P3", "P1", "P4", "P5", "P2" }, ev.GetStandings().Rows.Take(5).Select(r => r.Name));
+                Assert.Equal(new[] { "2", "4", "6", "8", "" }, FinalPoints(ev).Take(5));
             }
         }
 
@@ -231,7 +252,7 @@ namespace RaceLib.Tests
                 Race[] heats = ev.GetRaces(1);
 
                 ev.FlyRace(heats[0], Run("P1", 3, 60), Run("P4", 2, 45.5), Run("P5", 0, 4));
-                Assert.Equal(new[] { "Pilot", "Match 1", "P1", "Match 2", "P2", "Match 3", "P3", "Total", "Wins", "Rank" }, ev.GetStandings().Headings.Prepend("Pilot"));
+                Assert.Equal(new[] { "Pilot", "Match 1", "P1", "Match 2", "P2", "Match 3", "P3", "Total", "Wins", "Final", "Rank" }, ev.GetStandings().Headings.Prepend("Pilot"));
                 Assert.Equal(new[]
                 {
                     "P1 60.00 -", "P2 - -", "P3 - -", "P4 2L 45.50 -", "P5 0L 4.00 -", "P6 - -",
@@ -342,7 +363,17 @@ namespace RaceLib.Tests
 
         private static string[] Totals(ScriptedEvent ev)
         {
-            return ev.GetStandings().Rows.Select(r => r.Name + " " + r.Values[r.Values.Length - 3]).ToArray();
+            return ev.GetStandings().Rows.Select(r => r.Name + " " + r.Values[r.Values.Length - 4]).ToArray();
+        }
+
+        private static string[] FinalRanking(ScriptedEvent ev)
+        {
+            return ev.GetStandings().Rows.Take(4).Select(r => r.Name + " " + r.Values[r.Values.Length - 2]).ToArray();
+        }
+
+        private static string[] FinalPoints(ScriptedEvent ev)
+        {
+            return ev.GetStandings().Rows.Select(r => r.Values[r.Values.Length - 2]).ToArray();
         }
 
         private static string[] Ranks(ScriptedEvent ev)
