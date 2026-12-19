@@ -238,8 +238,8 @@ namespace RaceLib.Tests
                 ev.FlyRound(1, Names(8));
                 Assert.Equal(new[] { "P1", "P2", "P3", "P4" }, Assert.Single(ev.Races(2)));
 
-                CorrectResult(ev, 1, "P1", 4);
-                CorrectResult(ev, 1, "P5", 1);
+                ev.CorrectResult(1, "P1", 4);
+                ev.CorrectResult(1, "P5", 1);
                 Assert.Equal(new[] { "P1", "P2", "P3", "P5" }, Assert.Single(ev.Races(2)));
             }
         }
@@ -283,7 +283,7 @@ namespace RaceLib.Tests
                 string[][] before = ev.Races(3);
                 ev.FlyRace(ev.GetRaces(3)[0], everyone);
 
-                CorrectResult(ev, 2, "P4", 1);
+                ev.CorrectResult(2, "P4", 1);
 
                 Assert.Equal(before, ev.Races(3));
             }
@@ -296,8 +296,8 @@ namespace RaceLib.Tests
             {
                 ev.FlyRound(1, Names(8));
                 ev.FlyRound(2, "P1", "P2", "P3", "P4");
-                CorrectResult(ev, 2, "P1", 4);
-                CorrectResult(ev, 2, "P4", 1);
+                ev.CorrectResult(2, "P1", 4);
+                ev.CorrectResult(2, "P4", 1);
 
                 Assert.Equal(new[] { new[] { "P1", "P4", "P5", "P8" }, new[] { "P2", "P3", "P6", "P7" } }.Select(r => r.OrderBy(n => n)), ev.Races(3).Select(r => r.OrderBy(n => n)));
             }
@@ -353,12 +353,6 @@ namespace RaceLib.Tests
         private static Flight Run(string pilot, int laps, double seconds)
         {
             return new Flight(pilot, laps, seconds);
-        }
-
-        private static void CorrectResult(ScriptedEvent ev, int stageIndex, string pilot, int position)
-        {
-            Race race = ev.GetRaces(stageIndex).First(r => r.Pilots.Any(p => p.Name == pilot));
-            ev.EventManager.ResultManager.SetResult(race, race.Pilots.First(p => p.Name == pilot), position, 0, false);
         }
 
         private static string[] Totals(ScriptedEvent ev)

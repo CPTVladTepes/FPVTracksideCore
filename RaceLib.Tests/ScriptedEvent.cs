@@ -94,10 +94,20 @@ namespace RaceLib.Tests
             File.WriteAllText(Path.Combine(scripts.FullName, filename), source);
         }
 
-        /// <summary>Adds the format to the event, seeded in qualifying order.</summary>
-        public void StartStage(string scriptFilename)
+        /// <summary>Changes the text of a script, such as a constant.</summary>
+        public void EditScript(string filename, string oldText, string newText)
         {
-            EventManager.RoundManager.GenerateStageRound(EventManager.RoundManager.Rounds.Last(), StageTypes.Default, Pilots, stage =>
+            string path = Path.Combine(scripts.FullName, filename);
+            string source = File.ReadAllText(path);
+            if (!source.Contains(oldText))
+                throw new ArgumentException($"'{oldText}' is not in {filename}");
+            File.WriteAllText(path, source.Replace(oldText, newText));
+        }
+
+        /// <summary>Adds the format to the event, seeded in qualifying order unless other pilots are given.</summary>
+        public void StartStage(string scriptFilename, Pilot[] pilots = null)
+        {
+            EventManager.RoundManager.GenerateStageRound(EventManager.RoundManager.Rounds.Last(), StageTypes.Default, pilots ?? Pilots, stage =>
             {
                 stage.Name = scriptFilename;
                 stage.ScriptFormatFilename = scriptFilename;
@@ -148,6 +158,13 @@ namespace RaceLib.Tests
                 db.Update(race);
             }
             EventManager.ResultManager.SaveResults(race);
+        }
+
+        /// <summary>Corrects the finish position of a pilot after their race.</summary>
+        public void CorrectResult(int stageIndex, string pilot, int position)
+        {
+            Race race = GetRaces(stageIndex).First(r => r.Pilots.Any(p => p.Name == pilot));
+            EventManager.ResultManager.SetResult(race, race.Pilots.First(p => p.Name == pilot), position, 0, false);
         }
 
         public StandingsResult GetStandings()
