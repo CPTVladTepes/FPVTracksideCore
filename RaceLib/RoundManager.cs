@@ -322,6 +322,14 @@ namespace RaceLib
             return GenerateFillRound(newRound, roundFormat, roundPlan);
         }
 
+        // Generates the round that follows the last one flown in the stage, for instance after it was removed.
+        public void ContinueStage(Stage stage)
+        {
+            Round lastFlown = GetStageRounds(stage).LastOrDefault(r => RaceManager.GetRaces(r).Any(race => race.Ended));
+            if (lastFlown != null)
+                GenerateNewRound(lastFlown, GetRoundFormat(stage), new RoundPlan(EventManager, lastFlown, stage));
+        }
+
         public void GenerateStageRound(Round callingRound, StageTypes stageType, IEnumerable<Pilot> orderedPilots, Action<Stage> onSetup = null)
         {
             bool needsStage = false;

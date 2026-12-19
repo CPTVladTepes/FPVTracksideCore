@@ -199,6 +199,28 @@ namespace RaceLib.Tests
         }
 
         [Fact]
+        public void TheStageContinuesAfterTheNextRoundIsRemoved()
+        {
+            using (ScriptedEvent ev = Start(8, 4))
+            {
+                ev.FlyRound(1, Names(8));
+                ev.FlyRound(2, Names(8));
+                string[][] prepared = ev.Races(3);
+
+                ev.EventManager.RoundManager.RemoveRound(ev.Rounds[2]);
+                ev.EventManager.RoundManager.ContinueStage(ev.Stage);
+                Assert.Equal(3, ev.Rounds.Length);
+                Assert.Equal(prepared, ev.Races(3));
+                Assert.Equal("Ladder 3", ev.Rounds[2].Name);
+
+                // The next round is already there.
+                ev.EventManager.RoundManager.ContinueStage(ev.Stage);
+                Assert.Equal(3, ev.Rounds.Length);
+                Assert.Equal(prepared, ev.Races(3));
+            }
+        }
+
+        [Fact]
         public void AChaseTheAceFinalCanFollow()
         {
             using (ScriptedEvent ev = Start(8, 4))

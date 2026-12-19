@@ -556,7 +556,7 @@ Groups by level for as many rounds as you want. Race 1 is the strongest group, s
 
 If several pilots of a group do not start, the worst ranked before the round goes down. Qualifying decides in the first round.
 
-The next round fills up as groups finish. Remove the round that has been prepared to end the stage: the standings are valid after any round.
+The next round fills up as groups finish. Remove the round that has been prepared to end the stage: the standings are valid after any round. To resume it, use **Add Round → Continue Ladder**.
 
 A pilot scores their place in the round: the number of pilots in the groups above, plus their position in the race. The lowest total wins, then the best round, then the latest round. Only rounds that everyone has finished count in the total.
 

@@ -36,8 +36,7 @@ namespace UI.Nodes.Rounds
         public event RoundStageDelegate ChangeChannels;
         public event RoundStageDelegate Finals;
         public event RoundStageDelegate Clone;
-        public event RoundDelegate AddSheetFormatRound;
-        public event RoundDelegate AddScriptFormatRound;
+        public event RoundDelegate ContinueStage;
         public event Action<Round, StageTypes, IEnumerable<Pilot>, Action<Stage>> AddStage;
 
         public event RoundDelegate RemoveRound;
@@ -320,17 +319,7 @@ namespace UI.Nodes.Rounds
 
         private void ContinueStageRound()
         {
-            if (Round.Stage == null)
-                return; 
-
-            if (Round.Stage.GeneratesRounds)
-            {
-                AddSheetFormatRound(Round);
-            }
-            else 
-            {
-                AddStage(Round, Round.Stage.StageType, GetOrderedPilots().ToArray(), null);
-            }
+            ContinueStage?.Invoke(Round);
         }
 
         private void AddStageTypeStage(Round round, StageTypes local, IEnumerable<Pilot> orderedPilots, object value)
