@@ -41,7 +41,7 @@ namespace RaceLib.Format
 
             RoundPlan plan = new RoundPlan(EventManager, lastRound, Stage);
 
-            RegisterHelpers(lua, pilotLookup, channelLookup, flownMap, plan, lastRoundRaces);
+            RegisterHelpers(lua, pilotLookup, pilotLookup.Values, channelLookup, flownMap, plan, lastRoundRaces);
 
             try { lua.DoString(source); }
             catch (InterpreterException ex)
@@ -156,10 +156,11 @@ namespace RaceLib.Format
 
             Pilot[] pilots = plan.Pilots;
 
-            Dictionary<string, Pilot> pilotLookup = pilots.ToDictionary(p => p.ID.ToString());
+            // Pilots who sat out the last round can still be looked up and raced.
+            Dictionary<string, Pilot> pilotLookup = EventManager.Event.Pilots.Union(pilots).ToDictionary(p => p.ID.ToString());
             Dictionary<string, Channel> channelLookup = plan.Channels.ToDictionary(c => c.ID.ToString());
 
-            RegisterHelpers(lua, pilotLookup, channelLookup, flownMap, plan, lastRoundRaces);
+            RegisterHelpers(lua, pilotLookup, pilots, channelLookup, flownMap, plan, lastRoundRaces);
 
             try
             {
@@ -215,10 +216,10 @@ namespace RaceLib.Format
 
             ApplyRoundTable(roundTable, newRound);
 
-            return BuildRaces(db, preExisting, newRound, plan, result.Table, pilotLookup, lastRoundRaces);
+            return BuildRaces(db, preExisting, newRound, plan, result.Table, pilotLookup);
         }
 
-        private void RegisterHelpers(Script lua, Dictionary<string, Pilot> pilotLookup, Dictionary<string, Channel> channelLookup, FlownMap flownMap, RoundPlan plan, Race[] lastRoundRaces)
+        private void RegisterHelpers(Script lua, Dictionary<string, Pilot> pilotLookup, IEnumerable<Pilot> activePilots, Dictionary<string, Channel> channelLookup, FlownMap flownMap, RoundPlan plan, Race[] lastRoundRaces)
         {
             Race[] GetRacesForRoundOffset(int roundOffset)
             {
@@ -626,7 +627,7 @@ namespace RaceLib.Format
                     return DynValue.NewTable(table);
 
                 int i = 1;
-                foreach (Pilot other in flownMap.UnflownPilots(pilot, pilotLookup.Values))
+                foreach (Pilot other in flownMap.UnflownPilots(pilot, activePilots))
                 {
                     Table p = new Table(lua);
                     p["id"] = other.ID.ToString();
@@ -981,7 +982,7 @@ namespace RaceLib.Format
         }
 
         private IEnumerable<Race> BuildRaces(IDatabase db, IEnumerable<Race> preExisting, Round newRound, RoundPlan plan,
-            Table racesTable, Dictionary<string, Pilot> pilotLookup, Race[] lastRoundRaces)
+            Table racesTable, Dictionary<string, Pilot> pilotLookup)
         {
             int raceCount = racesTable.Length;
 
@@ -1047,7 +1048,7 @@ namespace RaceLib.Format
                         }
 
                         BandType bandType = BandType.Analogue;
-                        Channel prevChannel = pilot.GetChannelInRound(lastRoundRaces, plan.CallingRound);
+                        Channel prevChannel = GetLastChannel(pilot, newRound);
                         if (prevChannel != null)
                             bandType = prevChannel.Band.GetBandType();
 
@@ -1074,6 +1075,15 @@ namespace RaceLib.Format
             }
 
             return races;
+        }
+
+        // The channel of the pilot in their latest race before the round, null if they have not raced yet.
+        private Channel GetLastChannel(Pilot pilot, Round round)
+        {
+            return RaceManager.GetRaces(pilot)
+                .Where(r => r.Round != null && r.Round.Order < round.Order)
+                .OrderBy(r => r.Round.Order)
+                .LastOrDefault()?.GetChannel(pilot);
         }
     }
 }
