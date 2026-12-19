@@ -75,6 +75,37 @@ namespace RaceLib.Tests
             }
         }
 
+        [Fact]
+        public void APilotReplacedInAFullRaceLeavesTheirChannel()
+        {
+            using (ScriptedEvent ev = new ScriptedEvent(5, 4))
+            {
+                // P1 only flies round 2 if they win round 1, P5 takes their place otherwise.
+                ev.AddScript(ScriptName, @"
+                    function generate(round, pilots, channels, options)
+                        round.event_type = 'Race'
+                        local ids = map(pilots, function(p) return p.id end)
+                        if round.stage_index == 1 then
+                            return { { ids[1], ids[2], ids[3], ids[4] }, { ids[5] } }
+                        end
+
+                        local out = 'P5'
+                        for _, p in ipairs(pilots) do
+                            if p.name == 'P1' and get_position(p.id) ~= 1 then out = 'P1' end
+                        end
+                        local racers = filter(pilots, function(p) return p.name ~= out end)
+                        return { map(racers, function(p) return p.id end) }
+                    end");
+                ev.StartStage(ScriptName);
+                ev.FlyRound(1, Everyone);
+                Assert.Equal(new[] { "P1", "P2", "P3", "P4" }, Assert.Single(ev.Races(2)));
+
+                Race race = ev.GetRaces(1)[0];
+                ev.EventManager.ResultManager.SetResult(race, race.Pilots.First(p => p.Name == "P1"), 4, 0, false);
+                Assert.Equal(new[] { "P2", "P3", "P4", "P5" }, Assert.Single(ev.Races(2)));
+            }
+        }
+
         private static void FlyTwoRounds(ScriptedEvent ev)
         {
             ev.AddScript(ScriptName, Script);

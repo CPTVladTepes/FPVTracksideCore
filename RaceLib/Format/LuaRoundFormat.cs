@@ -1023,55 +1023,37 @@ namespace RaceLib.Format
                 DynValue pilotsDyn = raceTable.Get("pilots");
                 Table pilotList = pilotsDyn.Type == DataType.Table ? pilotsDyn.Table : raceTable;
 
-                Pilot[] existingPilots = race.Pilots;
-                List<Pilot> assignedPilots = new List<Pilot>();
-
                 // Never touch a race that has already finished.
                 if (race.Ended)
+                    continue;
+
+                List<Pilot> assignedPilots = new List<Pilot>();
+                for (int p = 1; p <= pilotList.Length; p++)
                 {
-                    assignedPilots.AddRange(existingPilots);
-                }
-                else
-                {
-                    for (int p = 1; p <= pilotList.Length; p++)
-                    {
-                        string pilotId = pilotList.Get(p).CastToString();
-                        if (pilotId == null || !pilotLookup.TryGetValue(pilotId, out Pilot pilot))
-                        {
-                            continue;
-                        }
-
-                        // Pilot already in this race — preserve their existing channel assignment.
-                        if (existingPilots.Contains(pilot))
-                        {
-                            assignedPilots.Add(pilot);
-                            continue;
-                        }
-
-                        BandType bandType = BandType.Analogue;
-                        Channel prevChannel = GetLastChannel(pilot, newRound);
-                        if (prevChannel != null)
-                            bandType = prevChannel.Band.GetBandType();
-
-                        Channel channel = prevChannel != null && race.IsFrequencyFree(prevChannel) && plan.Channels.Contains(prevChannel)
-                            ? prevChannel
-                            : plan.Channels.Where(c => race.IsFrequencyFree(c) && c.Band.GetBandType() == bandType).FirstOrDefault()
-                              ?? plan.Channels.FirstOrDefault(c => race.IsFrequencyFree(c));
-
-                        if (channel != null)
-                        {
-                            race.SetPilot(db, channel, pilot);
-                            assignedPilots.Add(pilot);
-                        }
-                    }
+                    string pilotId = pilotList.Get(p).CastToString();
+                    if (pilotId != null && pilotLookup.TryGetValue(pilotId, out Pilot pilot))
+                        assignedPilots.Add(pilot);
                 }
 
-                foreach (Pilot toRemove in existingPilots)
+                // Remove pilots first, their channels are needed by those replacing them.
+                foreach (Pilot toRemove in race.Pilots.Except(assignedPilots))
+                    race.RemovePilot(db, toRemove);
+
+                // Pilots already in the race keep their channel.
+                foreach (Pilot pilot in assignedPilots.Except(race.Pilots))
                 {
-                    if (!assignedPilots.Contains(toRemove))
-                    {
-                        race.RemovePilot(db, toRemove);
-                    }
+                    BandType bandType = BandType.Analogue;
+                    Channel prevChannel = GetLastChannel(pilot, newRound);
+                    if (prevChannel != null)
+                        bandType = prevChannel.Band.GetBandType();
+
+                    Channel channel = prevChannel != null && race.IsFrequencyFree(prevChannel) && plan.Channels.Contains(prevChannel)
+                        ? prevChannel
+                        : plan.Channels.Where(c => race.IsFrequencyFree(c) && c.Band.GetBandType() == bandType).FirstOrDefault()
+                          ?? plan.Channels.FirstOrDefault(c => race.IsFrequencyFree(c));
+
+                    if (channel != null)
+                        race.SetPilot(db, channel, pilot);
                 }
             }
 
