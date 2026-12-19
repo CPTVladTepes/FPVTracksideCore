@@ -144,8 +144,18 @@ namespace UI.Nodes.Rounds
                 rowNodes.Add(node);
             }
 
+            UpdateValueWidths();
             UpdateColumns();
             RequestFormatLayout();
+        }
+
+        // Rows share the same widths so their values line up.
+        private void UpdateValueWidths()
+        {
+            IEnumerable<StandingsPilotNode> nodes = headingNode != null ? rowNodes.Prepend(headingNode) : rowNodes;
+            int[] widths = StandingsPilotNode.GetValueWidths(nodes.Select(n => n.Values).ToArray());
+            foreach (StandingsPilotNode node in nodes)
+                node.ValueWidths = widths;
         }
 
         private void UpdateColumns()
@@ -210,7 +220,8 @@ namespace UI.Nodes.Rounds
     public class StandingsPilotNode : Node
     {
         private const int NameWidth = 150;
-        private const int ValueWidth = 25;
+        private const int MinValueWidth = 25;
+        private const int CharacterWidth = 9;
         private const int ScoreWidth = 100;
         private const int Padding = 10;
         private const int VertPad = 2;
@@ -219,6 +230,10 @@ namespace UI.Nodes.Rounds
         private readonly TextNode nameNode;
         private readonly TextNode scoreNode;
         private TextNode[] valueNodes = Array.Empty<TextNode>();
+
+        public string[] Values { get { return valueNodes.Select(n => n.Text).ToArray(); } }
+
+        public int[] ValueWidths { get; set; } = Array.Empty<int>();
 
         public StandingsPilotNode(bool isHeading)
         {
@@ -263,6 +278,21 @@ namespace UI.Nodes.Rounds
             valueNodes = newNodes;
         }
 
+        /// <summary>The width of each column of values, wide enough for its longest text.</summary>
+        public static int[] GetValueWidths(string[][] rows)
+        {
+            int count = rows.Select(r => r.Length).DefaultIfEmpty(0).Max();
+            return Enumerable.Range(0, count)
+                .Select(i => rows.Where(r => i < r.Length).Max(r => (r[i] ?? "").Length))
+                .Select(length => Math.Max(MinValueWidth, length * CharacterWidth))
+                .ToArray();
+        }
+
+        private int GetValueWidth(int index)
+        {
+            return index < ValueWidths.Length ? ValueWidths[index] : MinValueWidth;
+        }
+
         public string[] MakeLine()
         {
             List<string> line = new List<string>();
@@ -277,7 +307,7 @@ namespace UI.Nodes.Rounds
 
         public int GetRequiredWidth()
         {
-            int inner = NameWidth + Padding + valueNodes.Length * (ValueWidth + Padding) + ScoreWidth + Padding;
+            int inner = NameWidth + Padding + Enumerable.Range(0, valueNodes.Length).Sum(i => GetValueWidth(i) + Padding) + ScoreWidth + Padding;
             return (int)Math.Ceiling(inner / 0.975f) + 20;
         }
 
@@ -297,12 +327,12 @@ namespace UI.Nodes.Rounds
             nameNode.Layout(nameBounds);
 
             float x = nameBounds.Right + Padding;
-            foreach (TextNode vn in valueNodes)
+            for (int i = 0; i < valueNodes.Length; i++)
             {
                 RectangleF vb = work;
                 vb.X = x;
-                vb.Width = ValueWidth;
-                vn.Layout(vb);
+                vb.Width = GetValueWidth(i);
+                valueNodes[i].Layout(vb);
                 x = vb.Right + Padding;
             }
 
