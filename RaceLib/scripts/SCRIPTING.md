@@ -2,6 +2,8 @@
 
 Scripts are `.lua` files placed in the `scripts/` folder. They appear in the **Add Format → From Script** menu and can be assigned to a stage.
 
+The format gets the pilots in the order of the card its menu was opened from. To seed a format from qualifying, add it from the qualifying results card: added from a round, it gets the pilots in race order.
+
 ---
 
 ## Script Structure
@@ -120,7 +122,7 @@ return {
 }
 ```
 
-Both formats can be mixed freely. Pilots not included in any race are silently ignored. Channel assignment is handled automatically by the app, preserving each pilot's previous channel where possible.
+Both formats can be mixed freely. Pilots not included in any race are silently ignored. Any pilot of the event can be included, even if they sat out the previous round. Channel assignment is handled automatically by the app, preserving each pilot's previous channel where possible.
 
 ### Race object fields
 
@@ -230,7 +232,7 @@ result.position  -- int,    finish position (1 = first)
 result.laps      -- int,    laps completed
 result.dnf       -- bool,   true if did not finish
 result.round     -- int,    round number this result is from
-result.time      -- number, total race time in seconds
+result.time      -- number, race time in seconds, from the start to the end of the last lap, holeshot included. Time of the best laps in a TimeTrial round. 0 if none
 ```
 
 ### `has_any_results([round_offset])`
@@ -348,6 +350,13 @@ local pb     = get_best_consecutive_laps(pilot.id, 1)           -- all time
 local best3  = get_best_consecutive_laps(pilot.id, 3)           -- all time, 3 consecutive laps
 local recent = get_best_consecutive_laps(pilot.id, 1, -3)       -- last 3 rounds
 local window = get_best_consecutive_laps(pilot.id, 1, -5, -2)   -- specific window
+```
+
+### `get_lap_times(pilot_id [, round_offset [, include_holeshot]])`
+Returns the list of lap times of a pilot in the given round. Defaults to the previous round, without the holeshot.
+```lua
+local laps  = get_lap_times(pilot.id)
+local total = sum(get_lap_times(pilot.id, -1, true))  -- holeshot included
 ```
 
 ---
@@ -517,3 +526,24 @@ end
 Winners bracket and Losers bracket. Lose twice and you're out. When fewer active pilots remain than fit in one race, they collapse into a single final. Includes a standings card showing current bracket or final position for eliminated pilots.
 
 See `double_elimination.lua` for the full implementation.
+
+---
+
+### Pro Spec
+
+MultiGP Pro Spec for 6 to 16 pilots: three matches scored on points, then a Chase the Ace grand final. Add it from the qualifying results card.
+
+| Round | Races | Pilots |
+|-------|-------|--------|
+| 1, 3, 5 | Heats of a match | Everyone, snake seeded from qualifying, then from the previous match |
+| 2, 4, 6 | Match final | Each heat winner as soon as their heat is finished, then the best other pilots on laps and time |
+| 7, if needed | Race off | Pilots tied on points for the last grand final seats |
+| Next rounds | Grand final | Match winners, then the best points totals. First to two wins |
+
+The number of heats follows the number of channels in the event, with at least two heats. The number of seats in the finals and the points are constants at the top of the script. To keep a variant, copy the file and change its `name`.
+
+If pilots tie for the last seats in the race off itself, the script waits until it is flown again.
+
+The standings show the points and the heat time of each match. The time runs from the start of the race, and starts with the number of laps for pilots who did not finish: `2L 45.50`. Pilots who miss the match final get their points once every heat is finished, `-` means not known yet. Finalists waiting for their final are ranked on the fewest points they can get from it.
+
+See `pro_spec.lua` for the full implementation.
