@@ -127,6 +127,11 @@ namespace UI.Nodes.Rounds
             return false;
         }
 
+        protected virtual bool CanAddFormat()
+        {
+            return !IsRoundInStage();
+        }
+
         public virtual void SetHeading(string text)
         {
             heading.Text = text;
@@ -195,7 +200,7 @@ namespace UI.Nodes.Rounds
                 AddButtonRoundMenu(addRound);
             }
 
-            if (!IsRoundInStage())
+            if (CanAddFormat())
             {
                 Pilot[] pilots = GetOrderedPilots().ToArray();
                 string formatLabel = EventManager.RoundManager.IsEmpty(Round) ? "Set Format" : "Add Format";

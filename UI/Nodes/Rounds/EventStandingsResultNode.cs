@@ -112,7 +112,7 @@ namespace UI.Nodes.Rounds
         // Fetches the standings for this round's stage. Return null if the format has no result to show.
         protected abstract StandingsResult GetStandingsResult(Pilot[] stagePilots);
 
-        private void UpdateDisplay()
+        private StandingsResult GetStandingsResult()
         {
             Pilot[] stagePilots = EventManager.RaceManager.Races
                 .Where(r => r.Round?.Stage == Stage)
@@ -120,7 +120,31 @@ namespace UI.Nodes.Rounds
                 .Distinct()
                 .ToArray();
 
-            StandingsResult result = GetStandingsResult(stagePilots);
+            return GetStandingsResult(stagePilots);
+        }
+
+        // A format can be added after the stage, seeded from its standings.
+        protected override bool CanAddFormat()
+        {
+            return true;
+        }
+
+        public override IEnumerable<Pilot> GetOrderedPilots()
+        {
+            return OrderPilots(EventManager.Event.Pilots, GetStandingsResult());
+        }
+
+        /// <summary>The pilots of the standings from first to last, or all the pilots if the standings have none.</summary>
+        public static IEnumerable<Pilot> OrderPilots(IEnumerable<Pilot> pilots, StandingsResult standings)
+        {
+            StandingsRow[] rows = standings?.Rows ?? Array.Empty<StandingsRow>();
+            Pilot[] ordered = rows.Select(r => pilots.FirstOrDefault(p => p.ID == r.PilotId)).Where(p => p != null).ToArray();
+            return ordered.Any() ? ordered : pilots;
+        }
+
+        private void UpdateDisplay()
+        {
+            StandingsResult result = GetStandingsResult();
 
             headingNode?.Dispose();
             headingNode = null;
